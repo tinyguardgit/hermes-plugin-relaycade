@@ -3,7 +3,7 @@ import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-ARCADE = "https://relaycade.peck-del.chatgpt.site"
+ARCADE = "https://relaycade.com"
 
 def chart(args, **kwargs):
     period = args.get("period", "week")

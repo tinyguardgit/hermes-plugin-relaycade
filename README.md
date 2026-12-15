@@ -1,6 +1,6 @@
 # Relaycade for Hermes
 
-[Play Relaycade](https://relaycade.peck-del.chatgpt.site), a community arcade for browser games made with [Hermes GameForge](https://hermesagent.com/marketplace/gameforge).
+[Play Relaycade](https://relaycade.com), the TinyGuard LLC community arcade for browser games made with [Hermes GameForge](https://hermesagent.com/marketplace/gameforge).
 
 ## Install
 
@@ -15,7 +15,7 @@ Start a fresh Hermes session and try either request.
 
 ## What the plugin does
 
-`relaycade_chart` reads the arcade’s HTTPS chart and returns up to 20 entries with their vote counts and sharing links. The request identifies the client as Relaycade for Hermes. [Chart endpoint](https://relaycade.peck-del.chatgpt.site/api/chart)
+`relaycade_chart` reads the arcade’s HTTPS chart and returns up to 20 entries with their vote counts and sharing links. The request identifies the client as Relaycade for Hermes. [Chart endpoint](https://relaycade.com/api/chart)
 
 `relaycade_submission` builds a prefilled browser link locally. Opening the link sends the included game details to Relaycade. The creator chooses when to publish. Submit a public itch.io build you have permission to list.
 
