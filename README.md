@@ -1,10 +1,24 @@
 # Relaycade for Hermes
 
-Browse player-ranked GameForge games and prepare your own listing. Ask Hermes to “show me this week’s Relaycade chart” or “prepare a Relaycade listing for my GameForge game.”
+[Play Relaycade](https://relaycade.peck-del.chatgpt.site), a community arcade for browser games made with [Hermes GameForge](https://hermesagent.com/marketplace/gameforge).
 
-The chart tool reads the public JSON chart at https://relaycade.peck-del.chatgpt.site/api/chart when requested. If the operator is still previewing the arcade privately, the public chart will be unavailable. The submission tool creates a prefilled browser link. The creator reviews it and chooses whether to publish their listing.
+## Install
 
-The plugin has no dependencies, background tasks, telemetry, filesystem reads or credential requirements. Preparing a submission sends nothing over the network. Opening the resulting link sends the prefilled details to the arcade.
+```sh
+hermes plugins install tinyguardgit/hermes-plugin-relaycade --enable
+```
 
-For local installation, place this folder at `~/.hermes/plugins/relaycade`, run `hermes plugins enable relaycade`, and start a fresh Hermes session. Validate the folder with `hermes plugins validate ./plugin/relaycade` from the Relaycade project root. Game creation and export use the separate [GameForge plugin](https://hermesagent.com/marketplace/gameforge).
+Start a fresh Hermes session and try either request.
 
+- “Show me this week’s Relaycade games.” You can also ask for the all-time chart or the newest submissions.
+- “Prepare a Relaycade listing for my game at https://my-studio.itch.io/my-game.” Include your title, creator credit, genre and a short pitch. Open the resulting form to review and publish the listing yourself.
+
+## What the plugin does
+
+`relaycade_chart` reads the arcade’s HTTPS chart and returns up to 20 entries with their vote counts and sharing links. The request identifies the client as Relaycade for Hermes. [Chart endpoint](https://relaycade.peck-del.chatgpt.site/api/chart)
+
+`relaycade_submission` builds a prefilled browser link locally. Opening the link sends the included game details to Relaycade. The creator chooses when to publish. Submit a public itch.io build you have permission to list.
+
+Both tools use Python’s standard library. The plugin requires no credentials and starts no background jobs. It does not read local game files, run shell commands, publish automatically, or send telemetry.
+
+To validate a checkout, run `hermes plugins validate . --install-deps` in the repository root.

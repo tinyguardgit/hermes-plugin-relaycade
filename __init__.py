@@ -1,7 +1,7 @@
 """Relaycade's Hermes companion. Network access is limited to the public chart."""
 import json
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ARCADE = "https://relaycade.peck-del.chatgpt.site"
 
@@ -11,7 +11,11 @@ def chart(args, **kwargs):
         return json.dumps({"error": "Choose week, all, or new."})
     url = ARCADE + "/api/chart?" + urlencode({"sort": period})
     try:
-        with urlopen(url, timeout=8) as response:
+        request = Request(url, headers={
+            "Accept": "application/json",
+            "User-Agent": "Relaycade-Hermes/0.1.0 (+https://github.com/tinyguardgit/hermes-plugin-relaycade)",
+        })
+        with urlopen(request, timeout=8) as response:
             doc = json.loads(response.read(240000))
         return json.dumps({"games": doc["games"][:20], "chart": ARCADE + "/#chart"})
     except (ValueError, OSError, KeyError):
