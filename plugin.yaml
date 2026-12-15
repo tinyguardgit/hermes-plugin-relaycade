@@ -1,0 +1,10 @@
+name: relaycade
+version: "0.1.0"
+description: Browse the Relaycade community game charts and prepare GameForge listings for creator review.
+manifest_version: 2
+api_version: 1
+author: Relaycade
+provides_tools:
+  - relaycade_chart
+  - relaycade_submission
+
