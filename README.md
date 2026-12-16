@@ -1,6 +1,6 @@
 # Relaycade for Hermes
 
-[Play Relaycade](https://relaycade.com), the TinyGuard LLC community arcade for browser games made with [Hermes GameForge](https://hermesagent.com/marketplace/gameforge).
+[Play Relaycade](https://relaycade.com), the community arcade for browser games made with [Hermes GameForge](https://hermesagent.com/marketplace/gameforge).
 
 ## Install
 
