@@ -23,7 +23,7 @@ def chart(args, **kwargs):
 
 def submission(args, **kwargs):
     fields = {k: str(args[k])[:400] for k in ("title", "creator", "genre", "pitch", "url") if args.get(k)}
-    return json.dumps({"review_url": ARCADE + "/submit?" + urlencode(fields), "next": "Open the form, review your credits and play link, then submit it yourself."})
+    return json.dumps({"review_url": ARCADE + "/submit?" + urlencode(fields), "next": "Open the form, review your credits, play link and cover screenshot, then submit it yourself."})
 
 def register(ctx):
     ctx.register_tool(
