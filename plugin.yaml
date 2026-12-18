@@ -1,6 +1,6 @@
 name: relaycade
-version: "0.1.0"
-description: Browse the Relaycade community game charts and prepare GameForge listings for creator review.
+version: "0.2.0"
+description: Browse the Relaycade community game charts and prepare Relaycade listings for creator review.
 manifest_version: 2
 api_version: 1
 author: Relaycade
