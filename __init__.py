@@ -1,39 +1,197 @@
-"""Relaycade's Hermes companion. Its only network call reads the public chart at relaycade.com/api/v1/charts."""
+"""Relaycade for Hermes: read the arcade's charts and publish browser games on it.
+
+Network calls go only to https://relaycade.com: the public chart (no sign-in) and, with the
+creator's agent token, game submissions, ZIP upload parts and the creator's review status.
+relaycade_submit reads the game and cover files the creator names, after Hermes' file safety check.
+"""
+import base64
 import json
+import os
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ARCADE = "https://relaycade.com"
+VERSION = "0.3.0"
+USER_AGENT = "Relaycade-Hermes/" + VERSION + " (+https://github.com/tinyguardgit/hermes-plugin-relaycade)"
+TOKEN_ENV = "RELAYCADE_TOKEN"
+GENRES = ["Platformer", "Arena", "Top-down", "Roguelike", "Puzzle", "Other"]
+HTML_LIMIT = 15 * 1024 * 1024
+ZIP_LIMIT = 200 * 1024 * 1024
+COVER_LIMIT = 5 * 1024 * 1024
+TOKEN_HELP = ("Make an agent token at " + ARCADE + "/me/account and save it as " + TOKEN_ENV
+              + " (Hermes settings for this plugin, or ~/.hermes/.env), then start a new session.")
+
+
+def _token():
+    try:
+        from agent.secret_scope import get_secret
+    except ImportError:
+        return None
+    try:
+        return (get_secret(TOKEN_ENV) or "").strip() or None
+    except Exception:
+        return None
+
+
+def _call(path, method="GET", body=None, token=None, content_type="application/json", timeout=30):
+    """One request to the arcade. Returns (status, parsed JSON or {})."""
+    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    if body is not None:
+        headers["Content-Type"] = content_type
+    url = path if path.startswith(ARCADE + "/") else ARCADE + path
+    request = Request(url, data=body, headers=headers, method=method)
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            status, raw = response.status, response.read(1000000)
+    except HTTPError as error:
+        status, raw = error.code, error.read(1000000)
+    try:
+        doc = json.loads(raw) if raw else {}
+    except ValueError:
+        doc = {}
+    return status, doc if isinstance(doc, dict) else {}
+
+
+def _problem(status, doc):
+    answer = {"error": doc.get("error") or "Relaycade answered with status %d." % status, "status": status}
+    if doc.get("field"):
+        answer["field"] = doc["field"]
+    if status == 401:
+        answer["fix"] = TOKEN_HELP
+    return json.dumps(answer)
+
+
+def _read_file(path, label, limit):
+    """Read a file the creator named, after Hermes' read denylist. Returns (bytes, None) or (None, error)."""
+    if not isinstance(path, str) or not path.strip():
+        return None, "Give the full path of the %s file." % label
+    full = os.path.expanduser(path.strip())
+    if not os.path.isabs(full):
+        return None, "Give the %s file as a full path, such as ~/games/my-game/index.html." % label
+    try:
+        from agent.file_safety import get_read_block_error
+    except ImportError:
+        return None, "This Hermes version has no file safety check, so the plugin will not read files. Update Hermes."
+    blocked = get_read_block_error(full)
+    if blocked:
+        return None, blocked
+    try:
+        size = os.path.getsize(full)
+        if size > limit:
+            return None, "The %s file is %.1f MB; keep it to %d MB or smaller." % (label, size / 1048576, limit // 1048576)
+        with open(full, "rb") as handle:
+            return handle.read(limit + 1), None
+    except OSError as error:
+        return None, "Could not read the %s file: %s" % (label, error.strerror or error)
+
 
 def chart(args, **kwargs):
     period = args.get("period", "week")
     if period not in {"week", "all", "new"}:
         return json.dumps({"error": "Choose week, all, or new."})
-    url = ARCADE + "/api/v1/charts?" + urlencode({"sort": period, "limit": 20})
     try:
-        request = Request(url, headers={
-            "Accept": "application/json",
-            "User-Agent": "Relaycade-Hermes/0.2.0 (+https://github.com/tinyguardgit/hermes-plugin-relaycade)",
-        })
-        with urlopen(request, timeout=8) as response:
-            doc = json.loads(response.read(240000))
+        status, doc = _call("/api/v1/charts?" + urlencode({"sort": period, "limit": 20}), timeout=8)
+        if status != 200:
+            raise ValueError(status)
         return json.dumps({"games": doc["games"][:20], "chart": ARCADE + "/#chart"})
-    except (ValueError, OSError, KeyError):
+    except (ValueError, OSError, KeyError, TypeError):
         return json.dumps({"error": "Chart unavailable. Open the arcade to check access.", "url": ARCADE})
 
-def submission(args, **kwargs):
-    fields = {k: str(args[k])[:400] for k in ("title", "creator", "genre", "pitch", "url") if args.get(k)}
-    return json.dumps({"review_url": ARCADE + "/submit?" + urlencode(fields), "next": "Open the form, review your credits, play link and cover screenshot, then submit it yourself."})
+
+def submit(args, **kwargs):
+    if args.get("consent") is not True:
+        return json.dumps({"error": "Ask the creator first. Set consent to true only after they agree to the Terms ("
+                           + ARCADE + "/terms) and confirm they made the game or may list it."})
+    token = _token()
+    if not token:
+        return json.dumps({"error": "No Relaycade agent token is set.", "fix": TOKEN_HELP})
+    genre = next((g for g in GENRES if g.lower() == str(args.get("genre", "")).strip().lower()), None)
+    if not genre:
+        return json.dumps({"error": "Pick a genre: " + ", ".join(GENRES) + ".", "field": "genre"})
+    game_path = str(args.get("game_path", ""))
+    kind = os.path.splitext(game_path.strip())[1].lower()
+    if kind not in {".html", ".htm", ".zip"}:
+        return json.dumps({"error": "The game must be one .html file or a .zip web build with index.html.", "field": "game"})
+    cover, problem = _read_file(args.get("cover_path"), "cover", COVER_LIMIT)
+    if problem:
+        return json.dumps({"error": problem, "field": "cover"})
+    if not (cover[:3] == b"\xff\xd8\xff" or cover[:8] == b"\x89PNG\r\n\x1a\n" or (cover[:4] == b"RIFF" and cover[8:12] == b"WEBP")):
+        return json.dumps({"error": "The cover must be a PNG, JPEG or WebP picture.", "field": "cover"})
+    game, problem = _read_file(game_path, "game", ZIP_LIMIT if kind == ".zip" else HTML_LIMIT)
+    if problem:
+        return json.dumps({"error": problem, "field": "game"})
+    fields = {"title": args.get("title"), "genre": genre, "pitch": args.get("pitch"), "consent": True,
+              "threads": args.get("threads") is True, "cover_base64": base64.b64encode(cover).decode("ascii")}
+    if args.get("creator"):
+        fields["creator"] = args["creator"]
+    if kind == ".zip":
+        fields["zip_size"] = len(game)
+    else:
+        try:
+            fields["html"] = game.decode("utf-8")
+        except UnicodeDecodeError:
+            return json.dumps({"error": "The HTML file is not UTF-8 text.", "field": "game"})
+    try:
+        status, doc = _call("/api/v1/games", "POST", json.dumps(fields).encode("utf-8"), token, timeout=120)
+        if status == 202 and kind == ".zip":
+            size, upload = int(doc["part_size"]), doc["upload"]
+            if not upload.startswith(ARCADE + "/"):
+                return json.dumps({"error": "Relaycade sent an unexpected upload address. Nothing more was sent."})
+            parts = -(-len(game) // size)
+            for number in range(1, parts + 1):
+                status, doc = _call(upload + "?part=%d" % number, "POST", game[(number - 1) * size:number * size],
+                                    token, "application/zip", timeout=300)
+                if status not in (200, 201):
+                    return _problem(status, doc)
+        if status != 201:
+            return _problem(status, doc)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return json.dumps({"error": "Could not reach Relaycade: %s" % error})
+    return json.dumps({"id": doc.get("id"), "review": (doc.get("review") or {}).get("status", "waiting_for_review"),
+                       "page": doc.get("page"), "next": "A person reviews every game before it is listed. "
+                       "Check with relaycade_my_games."})
+
+
+def my_games(args, **kwargs):
+    token = _token()
+    if not token:
+        return json.dumps({"error": "No Relaycade agent token is set.", "fix": TOKEN_HELP})
+    try:
+        status, doc = _call("/api/v1/me/games", token=token, timeout=15)
+    except OSError as error:
+        return json.dumps({"error": "Could not reach Relaycade: %s" % error})
+    return json.dumps(doc) if status == 200 else _problem(status, doc)
+
 
 def register(ctx):
     ctx.register_tool(
         name="relaycade_chart", toolset="relaycade",
-        schema={"name": "relaycade_chart", "description": "Read Relaycade's community chart of browser games (AI-made games welcome): this week's top games, all-time, or newest. No sign-in needed.", "parameters": {"type": "object", "properties": {"period": {"type": "string", "enum": ["week", "all", "new"]}}}},
+        schema={"name": "relaycade_chart", "description": "Read Relaycade's community chart of browser games (AI-made games welcome): this week's top games, all-time, or newest. No sign-in needed.",
+                "parameters": {"type": "object", "properties": {"period": {"type": "string", "enum": ["week", "all", "new"]}}}},
         handler=chart,
     )
     ctx.register_tool(
-        name="relaycade_submission", toolset="relaycade",
-        schema={"name": "relaycade_submission", "description": "Publish a browser game on Relaycade, the free community arcade: builds a prefilled submission link for a public itch.io game that the creator reviews and submits in their browser. For direct HTML or ZIP uploads, use the Relaycade MCP server instead.", "parameters": {"type": "object", "properties": {key: {"type": "string"} for key in ("title", "creator", "genre", "pitch", "url")}, "required": ["title", "url"]}},
-        handler=submission,
+        name="relaycade_submit", toolset="relaycade",
+        schema={"name": "relaycade_submit",
+                "description": "Publish a browser game on Relaycade, the free community arcade, as the creator (needs their agent token). Uploads one self-contained .html file (15 MB max) or a .zip web build with index.html (200 MB max), plus a cover picture. Ask the creator first. A person reviews every game before it is listed. Limit: 6 submissions an hour.",
+                "parameters": {"type": "object", "properties": {
+                    "title": {"type": "string", "description": "Game title, 64 characters max."},
+                    "genre": {"type": "string", "enum": GENRES},
+                    "pitch": {"type": "string", "description": "One sentence, 200 characters max."},
+                    "game_path": {"type": "string", "description": "Full path to the game's .html file or .zip web build."},
+                    "cover_path": {"type": "string", "description": "Full path to a PNG, JPEG or WebP cover, 5 MB max."},
+                    "creator": {"type": "string", "description": "Public credit, 48 characters max. Defaults to the account name."},
+                    "threads": {"type": "boolean", "description": "Open a discussion thread for the game."},
+                    "consent": {"type": "boolean", "description": "True only after the creator agrees to the Terms (relaycade.com/terms) and confirms they made the game or may list it."}},
+                    "required": ["title", "genre", "pitch", "game_path", "cover_path", "consent"]}},
+        handler=submit,
     )
-
+    ctx.register_tool(
+        name="relaycade_my_games", toolset="relaycade",
+        schema={"name": "relaycade_my_games", "description": "List the creator's Relaycade games and where each stands in review (needs their agent token).",
+                "parameters": {"type": "object", "properties": {}}},
+        handler=my_games,
+    )

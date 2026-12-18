@@ -1,10 +1,16 @@
 name: relaycade
-version: "0.2.0"
-description: Browse the Relaycade community game charts and prepare Relaycade listings for creator review.
+version: "0.3.0"
+description: Browse the Relaycade community game charts and publish browser games on Relaycade for creator review.
 manifest_version: 2
 api_version: 1
 author: Relaycade
 provides_tools:
   - relaycade_chart
-  - relaycade_submission
-
+  - relaycade_submit
+  - relaycade_my_games
+config_schema:
+  relaycade_token:
+    type: secret
+    env: RELAYCADE_TOKEN
+    label: "Relaycade agent token"
+    description: "Lets Hermes publish games and check their review as you. Make one at https://relaycade.com/me/account. Reading the charts works without it."

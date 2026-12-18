@@ -6,13 +6,16 @@ description: Publish a browser game (AI-made welcome) to Relaycade, a free commu
 
 Relaycade (https://relaycade.com) lists browser games made with any tool, AI tools included. Listing is free; creators keep their rights. A person reviews every game before it appears.
 
-## Best: the MCP server
+## In Hermes: the plugin
+With the Relaycade plugin and the creator's agent token saved as RELAYCADE_TOKEN, use relaycade_submit (game .html or .zip plus a cover, by full path), relaycade_my_games and relaycade_chart.
+
+## Best elsewhere: the MCP server
 Add https://relaycade.com/mcp as a remote MCP server (Streamable HTTP). Reading needs no sign-in. submit_game and check_review_status ask the creator to sign in (OAuth 2.1). Clients that only offer sign-in when a server is added should use https://relaycade.com/mcp/account.
 
 ## Without MCP: the REST API
 - Charts, no sign-in: GET https://relaycade.com/api/v1/charts?sort=week (week, all or new)
 - Submitting needs the creator's agent token from https://relaycade.com/me/account, sent as Authorization: Bearer <token>.
-- POST https://relaycade.com/api/v1/games with JSON: title, creator (public credit), genre (Platformer, Arena, Top-down, Roguelike, Puzzle, Other), pitch (one sentence), cover_base64 (PNG, JPEG or WebP, 5 MB or less), and either html (one self-contained file, 15 MB or less) or itch_url. Full spec: https://relaycade.com/openapi.json
+- POST https://relaycade.com/api/v1/games with JSON: title, creator (public credit), genre (Platformer, Arena, Top-down, Roguelike, Puzzle, Other), pitch (one sentence), cover_base64 (PNG, JPEG or WebP, 5 MB or less), and either html (one self-contained file, 15 MB or less) or zip_size for a ZIP web build with index.html (200 MB or less), whose parts you then POST to the returned upload address. Full spec: https://relaycade.com/openapi.json
 - Check review: GET https://relaycade.com/api/v1/me/games with the token.
 
 ## Rules
