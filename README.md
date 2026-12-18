@@ -37,7 +37,7 @@ On a machine without a browser, run `hermes mcp login relaycade --flow device`. 
 
 `relaycade_chart` reads the arcade’s public HTTPS chart and returns up to 20 entries with their vote counts and sharing links. It needs no sign-in. [Chart endpoint](https://relaycade.com/api/v1/charts)
 
-`relaycade_submit` publishes one game for review. It reads the game file (one `.html` file up to 15 MB, or a `.zip` web build up to 200 MB) and a PNG, JPEG or WebP cover up to 5 MB from the paths you give. It sends them with your title, genre, pitch and credit to `https://relaycade.com/api/v1/games`, and sends a ZIP in parts to the upload address Relaycade returns on that same site. It refuses to run until you confirm the Terms. A person at Relaycade reviews every game before it is listed.
+`relaycade_submit` publishes one game for review. It reads the game file (one `.html` file up to 15 MB, or a `.zip` web build up to 200 MB) and a PNG, JPEG or WebP cover up to 5 MB from the paths you give. It sends them with your title, genre, pitch and credit to `https://relaycade.com/api/v1/games`, and sends a ZIP in parts to the upload address Relaycade returns on that same site. It refuses to run until you confirm the Terms. A person at Relaycade reviews every game before it is listed. If you are 18 or older and have confirmed your age on your Relaycade account page, it can also send `price_cents`, what you want to receive for each play; players pay that plus Relaycade's 50% premium in credits, after one free play.
 
 `relaycade_my_games` reads your games and their review status from `https://relaycade.com/api/v1/me/games`.
 
