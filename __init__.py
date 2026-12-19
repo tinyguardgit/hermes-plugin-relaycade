@@ -127,6 +127,11 @@ def submit(args, **kwargs):
               "threads": args.get("threads") is True, "cover_base64": base64.b64encode(cover).decode("ascii")}
     if args.get("creator"):
         fields["creator"] = args["creator"]
+    price = args.get("price_cents")
+    if price not in (None, 0):
+        if not isinstance(price, int) or isinstance(price, bool) or not 0 <= price <= 100:
+            return json.dumps({"error": "Set price_cents in whole cents, from 0 (free) to 100.", "field": "price"})
+        fields["price_cents"] = price
     if kind == ".zip":
         fields["zip_size"] = len(game)
     else:
@@ -151,7 +156,7 @@ def submit(args, **kwargs):
     except (OSError, ValueError, KeyError, TypeError) as error:
         return json.dumps({"error": "Could not reach Relaycade: %s" % error})
     return json.dumps({"id": doc.get("id"), "review": (doc.get("review") or {}).get("status", "waiting_for_review"),
-                       "page": doc.get("page"), "next": "A person reviews every game before it is listed. "
+                       "page": doc.get("page"), **({"price": doc["price"]} if doc.get("price") else {}), "next": "A person reviews every game before it is listed. "
                        "Check with relaycade_my_games."})
 
 
@@ -184,7 +189,8 @@ def register(ctx):
                     "game_path": {"type": "string", "description": "Full path to the game's .html file or .zip web build."},
                     "cover_path": {"type": "string", "description": "Full path to a PNG, JPEG or WebP cover, 5 MB max."},
                     "creator": {"type": "string", "description": "Public credit, 48 characters max. Defaults to the account name."},
-                    "threads": {"type": "boolean", "description": "Open a discussion thread for the game."},
+                    "threads": {"type": "boolean", "description": "True only if the game needs SharedArrayBuffer (multithreaded web builds)."},
+                    "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: what the creator receives per play, in US cents. Players pay it plus Relaycade's 50% premium in credits, after one free play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game."},
                     "consent": {"type": "boolean", "description": "True only after the creator agrees to the Terms (relaycade.com/terms) and confirms they made the game or may list it."}},
                     "required": ["title", "genre", "pitch", "game_path", "cover_path", "consent"]}},
         handler=submit,

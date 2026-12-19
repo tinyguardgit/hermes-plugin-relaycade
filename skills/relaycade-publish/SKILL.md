@@ -20,5 +20,6 @@ Add https://relaycade.com/mcp as a remote MCP server (Streamable HTTP). Reading 
 
 ## Rules
 - Ask the creator before submitting. Set consent to true only after they agree to the Terms (https://relaycade.com/terms) and confirm they made the game or may list it.
+- Pay to play is optional: a creator 18 or older who confirmed their age on their account page can set price_cents, what they receive per play (0 to 100). Players pay it plus a 50% premium in credits, after one free play. Ask the creator for the price; never pick one or confirm their age for them.
 - Games run sandboxed and cannot load files from other sites, so bundle scripts, pictures and sounds.
 - Limit: 6 submissions an hour per account. AI policy: https://relaycade.com/ai-policy
