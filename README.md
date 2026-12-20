@@ -1,6 +1,6 @@
 # Relaycade for Hermes
 
-[Play Relaycade](https://relaycade.com), the free community arcade for browser games made with any tool, including AI agents and [Hermes GameForge](https://hermesagent.com/marketplace/gameforge). With this plugin, Hermes can publish your games there for you.
+[Play Relaycade](https://relaycade.com), the free community arcade for browser games made with any tool, including AI agents and [Hermes GameForge](https://hermesagent.com/marketplace/gameforge). With this plugin, Hermes can publish your games there for you. Listing is free, and a game you upload during the [Relaycade Game Contest](https://relaycade.com/contest) (December 16, 2026 to June 16, 2027) is also a free entry: the game with the most player votes wins US$50 in cash, rising to US$250 at 10,000 and US$1,000 at 1,000,000 votes for contest games. Anyone may list a game; the prize is for legal residents of the 50 United States and DC who are 18 or older. See the [official rules](https://relaycade.com/contest/rules).
 
 ## Install
 
@@ -19,6 +19,7 @@ Start a fresh Hermes session and try these requests.
 - “Show me this week’s Relaycade games.” You can also ask for the all-time chart or the newest submissions.
 - “Publish ~/games/star-hopper/index.html on Relaycade as a Platformer, with ~/games/star-hopper/cover.png as the cover.” Hermes asks you to confirm the Terms before it submits.
 - “How is my Relaycade game doing in review?”
+- “What is the Relaycade contest prize right now, and who is leading?”
 
 ## Publish with MCP instead
 
@@ -37,7 +38,9 @@ On a machine without a browser, run `hermes mcp login relaycade --flow device`. 
 
 `relaycade_chart` reads the arcade’s public HTTPS chart and returns up to 20 entries with their vote counts and sharing links. It needs no sign-in. [Chart endpoint](https://relaycade.com/api/v1/charts)
 
-`relaycade_submit` publishes one game for review. It reads the game file (one `.html` file up to 15 MB, or a `.zip` web build up to 200 MB) and a PNG, JPEG or WebP cover up to 5 MB from the paths you give. It sends them with your title, genre, pitch and credit to `https://relaycade.com/api/v1/games`, and sends a ZIP in parts to the upload address Relaycade returns on that same site. It refuses to run until you confirm the Terms. A person at Relaycade reviews every game before it is listed. If you are 18 or older and have confirmed your age on your Relaycade account page, it can also send `price_cents`, what you want to receive for each play; players pay that plus Relaycade's 50% premium in credits, after one free play.
+`relaycade_submit` publishes one game for review. It reads the game file (one `.html` file up to 15 MB, or a `.zip` web build up to 200 MB) and a PNG, JPEG or WebP cover up to 5 MB from the paths you give. It sends them with your title, genre, pitch and credit to `https://relaycade.com/api/v1/games`, and sends a ZIP in parts to the upload address Relaycade returns on that same site. It refuses to run until you confirm the Terms. A person at Relaycade reviews every game before it is listed. If you are 18 or older and have confirmed your age on your Relaycade account page, it can also send `price_cents`, the price players pay for each play in credits, after one free play; you get 65% of each paid play.
+
+`relaycade_contest` reads the contest from `https://relaycade.com/api/v1/contest`: its dates, the prize so far, who can win and the top entries. It needs no sign-in.
 
 `relaycade_my_games` reads your games and their review status from `https://relaycade.com/api/v1/me/games`.
 
