@@ -143,6 +143,18 @@ def submit(args, **kwargs):
         if not isinstance(price, int) or isinstance(price, bool) or not 0 <= price <= 100:
             return json.dumps({"error": "Set price_cents in whole cents, from 0 (free) to 100.", "field": "price"})
         fields["price_cents"] = price
+    tech = args.get("tech_stack")
+    if tech not in (None, ""):
+        if not isinstance(tech, str) or len(tech) > 2000:
+            return json.dumps({"error": "Give tech_stack as plain text, 2000 characters or fewer.", "field": "tech_stack"})
+        fields["tech_stack"] = tech
+    links = args.get("promo_links")
+    if links not in (None, "", []):
+        if isinstance(links, str):
+            links = [line.strip() for line in links.splitlines() if line.strip()]
+        if not isinstance(links, list) or len(links) > 5 or not all(isinstance(l, str) and 0 < len(l) <= 400 for l in links):
+            return json.dumps({"error": "Give promo_links as up to 5 web addresses.", "field": "promo_links"})
+        fields["promo_links"] = links
     if kind == ".zip":
         fields["zip_size"] = len(game)
     else:
@@ -168,6 +180,8 @@ def submit(args, **kwargs):
         return json.dumps({"error": "Could not reach Relaycade: %s" % error})
     return json.dumps({"id": doc.get("id"), "review": (doc.get("review") or {}).get("status", "waiting_for_review"),
                        "page": doc.get("page"), **({"price": doc["price"]} if doc.get("price") else {}),
+                       **({"tech_stack": doc["tech_stack"]} if doc.get("tech_stack") else {}),
+                       **({"promo_links": doc["promo_links"]} if doc.get("promo_links") else {}),
                        **({"contest": doc["contest"]} if doc.get("contest") else {}), "next": "A person reviews every game before it is listed. "
                        "Check with relaycade_my_games."})
 
@@ -202,6 +216,8 @@ def register(ctx):
                     "cover_path": {"type": "string", "description": "Full path to a PNG, JPEG or WebP cover, 5 MB max."},
                     "creator": {"type": "string", "description": "Public credit, 48 characters max. Defaults to the account name."},
                     "threads": {"type": "boolean", "description": "True only if the game needs SharedArrayBuffer (multithreaded web builds)."},
+                    "tech_stack": {"type": "string", "maxLength": 2000, "description": "Optional: how the game was made, as the creator describes it: tools, engines, frameworks and AI models (for example: Phaser 3, TypeScript; code with Claude Code). Plain text, shown on the game page."},
+                    "promo_links": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 400}, "description": "Optional: up to 5 of the creator's own links, such as their studio's site, the game's site, Twitch or YouTube. Each must be a web address; https:// is added when left out. Shown on the game page."},
                     "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: the price players pay per play, in US cents, in credits after one free play. The creator gets 65% of each paid play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game. Until Relaycade opens credit sales the price is saved and the game plays free; the answer says which."},
                     "consent": {"type": "boolean", "description": "True only after the creator agrees to the Terms (relaycade.com/terms) and confirms they made the game or may list it."}},
                     "required": ["title", "genre", "pitch", "game_path", "cover_path", "consent"]}},
