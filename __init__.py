@@ -101,6 +101,17 @@ def chart(args, **kwargs):
         return json.dumps({"error": "Chart unavailable. Open the arcade to check access.", "url": ARCADE})
 
 
+def contest(args, **kwargs):
+    try:
+        status, doc = _call("/api/v1/contest", timeout=8)
+        if status != 200:
+            raise ValueError(status)
+        return json.dumps(doc)
+    except (ValueError, OSError, TypeError):
+        return json.dumps({"error": "Contest details unavailable. Read the contest page instead.",
+                           "page": ARCADE + "/contest", "rules": ARCADE + "/contest/rules"})
+
+
 def submit(args, **kwargs):
     if args.get("consent") is not True:
         return json.dumps({"error": "Ask the creator first. Set consent to true only after they agree to the Terms ("
@@ -156,7 +167,8 @@ def submit(args, **kwargs):
     except (OSError, ValueError, KeyError, TypeError) as error:
         return json.dumps({"error": "Could not reach Relaycade: %s" % error})
     return json.dumps({"id": doc.get("id"), "review": (doc.get("review") or {}).get("status", "waiting_for_review"),
-                       "page": doc.get("page"), **({"price": doc["price"]} if doc.get("price") else {}), "next": "A person reviews every game before it is listed. "
+                       "page": doc.get("page"), **({"price": doc["price"]} if doc.get("price") else {}),
+                       **({"contest": doc["contest"]} if doc.get("contest") else {}), "next": "A person reviews every game before it is listed. "
                        "Check with relaycade_my_games."})
 
 
@@ -181,7 +193,7 @@ def register(ctx):
     ctx.register_tool(
         name="relaycade_submit", toolset="relaycade",
         schema={"name": "relaycade_submit",
-                "description": "Publish a browser game on Relaycade, the free community arcade, as the creator (needs their agent token). Uploads one self-contained .html file (15 MB max) or a .zip web build with index.html (200 MB max), plus a cover picture. Ask the creator first. A person reviews every game before it is listed. Limit: 6 submissions an hour.",
+                "description": "Publish a browser game on Relaycade, the free community arcade, as the creator (needs their agent token). Listing is free, and while the Relaycade Game Contest takes entries an approved upload is also a free entry for its cash prize: when the answer has a contest note, pass it on to the creator (see relaycade_contest). Uploads one self-contained .html file (15 MB max) or a .zip web build with index.html (200 MB max), plus a cover picture. Ask the creator first. A person reviews every game before it is listed. Limit: 6 submissions an hour.",
                 "parameters": {"type": "object", "properties": {
                     "title": {"type": "string", "description": "Game title, 64 characters max."},
                     "genre": {"type": "string", "enum": GENRES},
@@ -190,10 +202,16 @@ def register(ctx):
                     "cover_path": {"type": "string", "description": "Full path to a PNG, JPEG or WebP cover, 5 MB max."},
                     "creator": {"type": "string", "description": "Public credit, 48 characters max. Defaults to the account name."},
                     "threads": {"type": "boolean", "description": "True only if the game needs SharedArrayBuffer (multithreaded web builds)."},
-                    "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: the price players pay per play, in US cents. Players pay exactly that in credits, after one free play, and the creator gets 65% of each paid play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game. Until Relaycade opens credit sales the price is saved and the game plays free; the answer says which."},
+                    "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: the price players pay per play, in US cents, in credits after one free play. The creator gets 65% of each paid play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game. Until Relaycade opens credit sales the price is saved and the game plays free; the answer says which."},
                     "consent": {"type": "boolean", "description": "True only after the creator agrees to the Terms (relaycade.com/terms) and confirms they made the game or may list it."}},
                     "required": ["title", "genre", "pitch", "game_path", "cover_path", "consent"]}},
         handler=submit,
+    )
+    ctx.register_tool(
+        name="relaycade_contest", toolset="relaycade",
+        schema={"name": "relaycade_contest", "description": "Read the Relaycade Game Contest as it stands now: whether it takes entries, its dates, the cash prize (US$50, rising to US$250 at 10,000 and US$1,000 at 1,000,000 valid votes for contest games), the votes counted, who can win, how to enter and the top entries. Entering is free: a game uploaded and approved during the contest is an entry. The prize is only for legal residents of the 50 United States and DC who are 18 or older. Read this before telling a creator what they could win. No sign-in needed.",
+                "parameters": {"type": "object", "properties": {}}},
+        handler=contest,
     )
     ctx.register_tool(
         name="relaycade_my_games", toolset="relaycade",

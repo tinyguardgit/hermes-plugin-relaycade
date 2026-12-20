@@ -1,12 +1,13 @@
 name: relaycade
-version: "0.4.1"
-description: Browse the Relaycade community game charts and publish browser games on Relaycade for creator review.
+version: "0.5.1"
+description: Browse the Relaycade community game charts, publish browser games on Relaycade for free, and follow its cash-prize game contest.
 manifest_version: 2
 api_version: 1
 author: Relaycade
 provides_tools:
   - relaycade_chart
   - relaycade_submit
+  - relaycade_contest
   - relaycade_my_games
 config_schema:
   relaycade_token:
