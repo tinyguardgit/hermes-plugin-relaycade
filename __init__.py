@@ -190,7 +190,7 @@ def register(ctx):
                     "cover_path": {"type": "string", "description": "Full path to a PNG, JPEG or WebP cover, 5 MB max."},
                     "creator": {"type": "string", "description": "Public credit, 48 characters max. Defaults to the account name."},
                     "threads": {"type": "boolean", "description": "True only if the game needs SharedArrayBuffer (multithreaded web builds)."},
-                    "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: what the creator receives per play, in US cents. Players pay it plus Relaycade's 50% premium in credits, after one free play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game. Until Relaycade opens credit sales the price is saved and the game plays free; the answer says which."},
+                    "price_cents": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Optional pay to play: the price players pay per play, in US cents. Players pay exactly that in credits, after one free play, and the creator gets 65% of each paid play. Only for creators 18 or older who have confirmed their age on their Relaycade account page. Ask the creator for the price; leave it out for a free game. Until Relaycade opens credit sales the price is saved and the game plays free; the answer says which."},
                     "consent": {"type": "boolean", "description": "True only after the creator agrees to the Terms (relaycade.com/terms) and confirms they made the game or may list it."}},
                     "required": ["title", "genre", "pitch", "game_path", "cover_path", "consent"]}},
         handler=submit,
