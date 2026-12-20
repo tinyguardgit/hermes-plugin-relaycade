@@ -1,5 +1,5 @@
 name: relaycade
-version: "0.5.0"
+version: "0.5.1"
 description: Browse the Relaycade community game charts, publish browser games on Relaycade for free, and follow its cash-prize game contest.
 manifest_version: 2
 api_version: 1
