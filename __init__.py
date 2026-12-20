@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ARCADE = "https://relaycade.com"
-VERSION = "0.3.0"
+VERSION = "0.6.1"
 USER_AGENT = "Relaycade-Hermes/" + VERSION + " (+https://github.com/tinyguardgit/hermes-plugin-relaycade)"
 TOKEN_ENV = "RELAYCADE_TOKEN"
 GENRES = ["Platformer", "Arena", "Top-down", "Roguelike", "Puzzle", "Other"]
