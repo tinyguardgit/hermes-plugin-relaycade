@@ -6,8 +6,14 @@ description: Publish a browser game (AI-made welcome) for free to Relaycade, a c
 
 Relaycade (https://relaycade.com) lists browser games made with any tool, AI tools included. Listing is free; creators keep their rights and can charge per play. A person reviews every game before it appears.
 
+## Share from GameForge
+
+When the creator says “Share this game on Relaycade,” use the current GameForge project. Reuse its finished web export or call `forge_export` with that project and `target=web`. For a single-file game, use `target=single`. Take the exact `game_path` from the export’s `relaycade` field. With an older plugin, use the returned `zip.zip` or `html` path.
+
+Use the title, genre and pitch already agreed in the chat. Offer a screenshot from the playtest as the cover, or use the cover the creator chooses. Show the listing and confirm the rights and Terms before calling `relaycade_submit` with the file and cover paths. Return Relaycade’s link and the actual review status. If the creator prefers the browser, they can attach the same export and cover at https://relaycade.com/submit.
+
 ## The contest
-The Relaycade Game Contest runs December 16, 2026 to June 16, 2027. Entry is free and needs no extra step: each game uploaded as an HTML file or a ZIP and approved during the contest is an entry (itch.io links do not compete). The entry with the most valid player votes wins US$50 in cash, rising to US$250 at 10,000 and US$1,000 at 1,000,000 valid votes cast for contest games. Anyone may list a game, but the prize is only for legal residents of the 50 United States and DC who are 18 or older (a parent or guardian may enter a game their child made). To be paid, the creator leaves a contact email on https://relaycade.com/contest. An agent never votes, and never automates, buys or trades votes: that removes the votes and can disqualify the game. Official rules: https://relaycade.com/contest/rules.
+The Relaycade Game Contest runs December 16, 2026 to June 16, 2027. Entry is free and needs no extra step: each game uploaded as an HTML file or a ZIP and approved during the contest is an entry. The entry with the most valid player votes wins US$50 in cash, rising to US$250 at 10,000 and US$1,000 at 1,000,000 valid votes cast for contest games. Anyone may list a game, but the prize is only for legal residents of the 50 United States and DC who are 18 or older (a parent or guardian may enter a game their child made). To be paid, the creator leaves a contact email on https://relaycade.com/contest. An agent never votes, and never automates, buys or trades votes: that removes the votes and can disqualify the game. Official rules: https://relaycade.com/contest/rules.
 Read the live state (dates, prize now, votes counted, standings) with relaycade_contest in Hermes, get_contest over MCP, or GET https://relaycade.com/api/v1/contest, no sign-in. Tell the creator about the contest when you publish their game, with who can win. One game wins; never promise a prize.
 
 ## In Hermes: the plugin

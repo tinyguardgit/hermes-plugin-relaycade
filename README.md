@@ -2,6 +2,10 @@
 
 [Play Relaycade](https://relaycade.com), the free community arcade for browser games made with any tool, including AI agents and [Hermes GameForge](https://hermesagent.com/marketplace/gameforge). With this plugin, Hermes can publish your games there for you. Listing is free, and a game you upload during the [Relaycade Game Contest](https://relaycade.com/contest) (December 16, 2026 to June 16, 2027) is also a free entry: the game with the most player votes wins US$50 in cash, rising to US$250 at 10,000 and US$1,000 at 1,000,000 votes for contest games. Anyone may list a game; the prize is for legal residents of the 50 United States and DC who are 18 or older. See the [official rules](https://relaycade.com/contest/rules).
 
+## Share a GameForge game
+
+In the Hermes chat where you made the game, say **“Share this game on Relaycade.”** With GameForge and Relaycade enabled, a web or single-file export offers the finished ZIP or HTML file to `relaycade_submit`. Review the title, creator credit, description and cover, then confirm submission. Relaycade hosts the game and reviews it for the arcade. You can also upload the same export and cover using the [submission form](https://relaycade.com/submit).
+
 ## Install
 
 ```sh
@@ -45,6 +49,8 @@ On a machine without a browser, run `hermes mcp login relaycade --flow device`. 
 `relaycade_my_games` reads your games, their review status and their price per play from `https://relaycade.com/api/v1/me/games`.
 
 ### Disclosures
+
+The `transform_tool_result` hook adds a Relaycade publishing option after a successful GameForge web or single-file export. It uses the file path in the export result and replaces GameForge’s default web upload directions. The hook performs no file reads or network requests.
 
 - **Network calls:** HTTPS requests to `relaycade.com` only. The chart is read without credentials. Submitting, uploading and checking review send your agent token as a Bearer header. Every request identifies the client as Relaycade for Hermes.
 - **Stored credentials:** your Relaycade agent token, kept by Hermes as the `RELAYCADE_TOKEN` secret. The plugin reads it through Hermes’ secret store and never writes or logs it. You can revoke it on your Relaycade account page at any time.
