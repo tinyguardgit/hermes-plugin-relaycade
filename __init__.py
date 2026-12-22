@@ -16,7 +16,8 @@ ARCADE = "https://relaycade.com"
 VERSION = "0.7.0"
 USER_AGENT = "Relaycade-Hermes/" + VERSION + " (+https://github.com/tinyguardgit/hermes-plugin-relaycade)"
 TOKEN_ENV = "RELAYCADE_TOKEN"
-GENRES = ["Platformer", "Arena", "Top-down", "Roguelike", "Puzzle", "Other"]
+GENRES = ["Action","Platformers","Shooters","Fighting & Beat ’em Ups","Stealth","Rhythm","Action-Adventure","Metroidvania","Survival Horror","Open-World / Sandbox","Adventure","Point-and-Click","Visual Novels & Interactive Movies","Walking Simulators","Role-Playing Games (RPG)","Action RPG (ARPG)","Turn-Based & JRPG","CRPG (Computer RPG)","MMORPG (Massively Multiplayer Online RPG)","Roguelikes & Roguelites","Strategy","Real-Time Strategy (RTS)","Turn-Based Strategy (TBS) & 4X","Tactical (RTT / TBT)","MOBA (Multiplayer Online Battle Arena)","Tower Defense","Simulation","Construction & Management","Life & Farming Sims","Vehicle & Flight Sims","Sports & Racing","Traditional & Extreme Sports","Racing","Puzzle & Casual","Logic & Tile-Matching","Physics & Programming Puzzles","Party, Trivia & Idle Games"]
+LEGACY_GENRES = {"platformer":"Platformers", "arena":"Action", "top-down":"Action-Adventure", "roguelike":"Roguelikes & Roguelites", "puzzle":"Puzzle & Casual", "other":"Puzzle & Casual"}
 HTML_LIMIT = 15 * 1024 * 1024
 ZIP_LIMIT = 200 * 1024 * 1024
 COVER_LIMIT = 5 * 1024 * 1024
@@ -120,7 +121,8 @@ def submit(args, **kwargs):
     token = _token()
     if not token:
         return json.dumps({"error": "No Relaycade agent token is set.", "fix": TOKEN_HELP, "upload_url": ARCADE + "/submit"})
-    genre = next((g for g in GENRES if g.lower() == str(args.get("genre", "")).strip().lower()), None)
+    requested_genre = str(args.get("genre", "")).strip().lower()
+    genre = next((g for g in GENRES if g.lower() == requested_genre), LEGACY_GENRES.get(requested_genre))
     if not genre:
         return json.dumps({"error": "Pick a genre: " + ", ".join(GENRES) + ".", "field": "genre"})
     game_path = str(args.get("game_path", ""))

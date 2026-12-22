@@ -21,7 +21,7 @@ RELAYCADE_TOKEN=your-token
 Start a fresh Hermes session and try these requests.
 
 - “Show me this week’s Relaycade games.” You can also ask for the all-time chart or the newest submissions.
-- “Publish ~/games/star-hopper/index.html on Relaycade as a Platformer, with ~/games/star-hopper/cover.png as the cover.” Hermes asks you to confirm the Terms before it submits.
+- “Publish ~/games/star-hopper/index.html on Relaycade under Platformers, with ~/games/star-hopper/cover.png as the cover.” Hermes asks you to confirm the Terms before it submits.
 - “How is my Relaycade game doing in review?”
 - “What is the Relaycade contest prize right now, and who is leading?”
 

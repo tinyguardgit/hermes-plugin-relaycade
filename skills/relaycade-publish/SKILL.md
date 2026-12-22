@@ -25,7 +25,7 @@ Add https://relaycade.com/mcp as a remote MCP server (Streamable HTTP). Reading 
 ## Without MCP: the REST API
 - Charts, no sign-in: GET https://relaycade.com/api/v1/charts?sort=week (week, all or new)
 - Submitting needs the creator's agent token from https://relaycade.com/me/account, sent as Authorization: Bearer <token>.
-- POST https://relaycade.com/api/v1/games with JSON: title, creator (public credit), genre (Platformer, Arena, Top-down, Roguelike, Puzzle, Other), pitch (one sentence), cover_base64 (PNG, JPEG or WebP, 5 MB or less), and either html (one self-contained file, 15 MB or less) or zip_size for a ZIP web build with index.html (200 MB or less), whose parts you then POST to the returned upload address. Optional: tech_stack (how it was made: tools, engines, frameworks and AI models) and promo_links (up to 5 of the creator's own links, a list or one per line). Full spec: https://relaycade.com/openapi.json
+- POST https://relaycade.com/api/v1/games with JSON: title, creator (public credit), genre (use a genre or subgenre from https://relaycade.com/genres, with exact names from GET https://relaycade.com/api/v1), pitch (one sentence), cover_base64 (PNG, JPEG or WebP, 5 MB or less), and either html (one self-contained file, 15 MB or less) or zip_size for a ZIP web build with index.html (200 MB or less), whose parts you then POST to the returned upload address. Optional: tech_stack (how it was made: tools, engines, frameworks and AI models) and promo_links (up to 5 of the creator's own links, a list or one per line). Full spec: https://relaycade.com/openapi.json
 - Check review: GET https://relaycade.com/api/v1/me/games with the token.
 - Set a price per play: POST https://relaycade.com/api/v1/games/{id}/price with JSON {"price_cents": n}.
 
