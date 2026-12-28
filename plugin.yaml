@@ -1,5 +1,5 @@
 name: relaycade
-version: "0.7.0"
+version: "0.8.0"
 description: Browse the Relaycade community game charts, publish browser games on Relaycade for free, and follow its cash-prize game contest.
 manifest_version: 2
 api_version: 1
@@ -11,6 +11,7 @@ provides_tools:
   - relaycade_my_games
 provides_hooks:
   - transform_tool_result
+  - pre_tool_call
 config_schema:
   relaycade_token:
     type: secret

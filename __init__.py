@@ -5,15 +5,16 @@ creator's agent token, game submissions, ZIP upload parts and the creator's revi
 relaycade_submit reads the game and cover files the creator names, after Hermes' file safety check.
 """
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ARCADE = "https://relaycade.com"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 USER_AGENT = "Relaycade-Hermes/" + VERSION + " (+https://github.com/tinyguardgit/hermes-plugin-relaycade)"
 TOKEN_ENV = "RELAYCADE_TOKEN"
 GENRES = ["Action","Platformers","Shooters","Fighting & Beat ’em Ups","Stealth","Rhythm","Action-Adventure","Metroidvania","Survival Horror","Open-World / Sandbox","Adventure","Point-and-Click","Visual Novels & Interactive Movies","Walking Simulators","Role-Playing Games (RPG)","Action RPG (ARPG)","Turn-Based & JRPG","CRPG (Computer RPG)","MMORPG (Massively Multiplayer Online RPG)","Roguelikes & Roguelites","Strategy","Real-Time Strategy (RTS)","Turn-Based Strategy (TBS) & 4X","Tactical (RTT / TBT)","MOBA (Multiplayer Online Battle Arena)","Tower Defense","Simulation","Construction & Management","Life & Farming Sims","Vehicle & Flight Sims","Sports & Racing","Traditional & Extreme Sports","Racing","Puzzle & Casual","Logic & Tile-Matching","Physics & Programming Puzzles","Party, Trivia & Idle Games"]
@@ -21,8 +22,8 @@ LEGACY_GENRES = {"platformer":"Platformers", "arena":"Action", "top-down":"Actio
 HTML_LIMIT = 15 * 1024 * 1024
 ZIP_LIMIT = 200 * 1024 * 1024
 COVER_LIMIT = 5 * 1024 * 1024
-TOKEN_HELP = ("Make an agent token at " + ARCADE + "/me/account and save it as " + TOKEN_ENV
-              + " (Hermes settings for this plugin, or ~/.hermes/.env), then start a new session.")
+TOKEN_HELP = ("The creator makes an agent token at " + ARCADE + "/me/account and saves it themselves as " + TOKEN_ENV
+              + " (Hermes settings for this plugin, or ~/.hermes/.env), not in the chat, then starts a new session.")
 
 
 def _token():
@@ -36,8 +37,18 @@ def _token():
         return None
 
 
+class _StayOnRelaycade(HTTPRedirectHandler):
+    """Follow no redirect. urllib would resend the Authorization header to wherever one points."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_open = build_opener(_StayOnRelaycade).open
+
+
 def _call(path, method="GET", body=None, token=None, content_type="application/json", timeout=30):
-    """One request to the arcade. Returns (status, parsed JSON or {})."""
+    """One request to the arcade, never redirected. Returns (status, parsed JSON or {})."""
     headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -46,7 +57,7 @@ def _call(path, method="GET", body=None, token=None, content_type="application/j
     url = path if path.startswith(ARCADE + "/") else ARCADE + path
     request = Request(url, data=body, headers=headers, method=method)
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with _open(request, timeout=timeout) as response:
             status, raw = response.status, response.read(1000000)
     except HTTPError as error:
         status, raw = error.code, error.read(1000000)
@@ -59,6 +70,9 @@ def _call(path, method="GET", body=None, token=None, content_type="application/j
 
 def _problem(status, doc):
     answer = {"error": doc.get("error") or "Relaycade answered with status %d." % status, "status": status}
+    if 300 <= status < 400:
+        answer["error"] = ("Relaycade answered with a redirect (status %d). The plugin does not follow redirects, "
+                           "so the agent token was not sent anywhere else. Try again later." % status)
     if doc.get("field"):
         answer["field"] = doc["field"]
     if status == 401:
@@ -200,8 +214,35 @@ def my_games(args, **kwargs):
     return json.dumps(doc) if status == 200 else _problem(status, doc)
 
 
+def _shown(value, limit):
+    """What the model sent, as one line of bounded length for the approval question."""
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    return text[:limit] + "…" if len(text) > limit else text
+
+
+def approve_publish(tool_name, args, **kwargs):
+    """Send each relaycade_submit to Hermes' approval gate. consent is a value the model sets,
+    so the person sees the files, title and price and answers themselves."""
+    if tool_name != "relaycade_submit":
+        return None
+    args = args if isinstance(args, dict) else {}
+    price = args.get("price_cents")
+    if price in (None, 0):
+        cost = "free to play"
+    elif isinstance(price, int) and not isinstance(price, bool):
+        cost = "%d US cent%s per play" % (price, "" if price == 1 else "s")
+    else:
+        cost = "price " + _shown(str(price), 40)
+    message = "publish “%s” on relaycade.com for review: game file %s, cover %s, %s" % (
+        _shown(args.get("title"), 64) or "no title given", _shown(args.get("game_path"), 240) or "no game file given",
+        _shown(args.get("cover_path"), 240) or "no cover given", cost)
+    # Keyed on what was shown, so an "always" answer covers this publish and no other.
+    return {"action": "approve", "message": message,
+            "rule_key": "relaycade_submit:" + hashlib.sha256(message.encode("utf-8")).hexdigest()[:12]}
+
+
 def gameforge_export_result(tool_name, args, result, **kwargs):
-    """Offer the exported file to Relaycade without opening or uploading it."""
+    """Add a relaycade field to a GameForge export result, without opening or uploading the file."""
     if tool_name != "forge_export" or args.get("target", "web") not in ("web", "single"):
         return None
     try:
@@ -221,13 +262,7 @@ def gameforge_export_result(tool_name, args, result, **kwargs):
     if not isinstance(path, str) or not path:
         return None
 
-    if args.get("target", "web") == "web":
-        # Replace GameForge's stock upload directions. Preserve custom export notes.
-        if str(archive.get("upload", "")).startswith("itch.io: Create new project >"):
-            archive["upload"] = "Upload this ZIP directly to Relaycade."
-        legacy_hint = " Upload the zip to itch.io as an HTML game."
-        if isinstance(export.get("hint"), str) and export["hint"].endswith(legacy_hint):
-            export["hint"] = export["hint"].removesuffix(legacy_hint)
+    # GameForge's own upload directions stay as written; Relaycade is one more option beside them.
     export["relaycade"] = {
         "tool": "relaycade_submit",
         "game_path": path,
@@ -240,6 +275,7 @@ def gameforge_export_result(tool_name, args, result, **kwargs):
 def register(ctx):
     ctx.register_skill("relaycade-publish", Path(__file__).parent / "skills" / "relaycade-publish" / "SKILL.md")
     ctx.register_hook("transform_tool_result", gameforge_export_result)
+    ctx.register_hook("pre_tool_call", approve_publish)
     ctx.register_tool(
         name="relaycade_chart", toolset="relaycade",
         schema={"name": "relaycade_chart", "description": "Read Relaycade's community chart of browser games (AI-made games welcome): this week's top games, all-time, or newest. No sign-in needed.",
@@ -249,7 +285,7 @@ def register(ctx):
     ctx.register_tool(
         name="relaycade_submit", toolset="relaycade",
         schema={"name": "relaycade_submit",
-                "description": "Publish a browser game on Relaycade, the free community arcade, as the creator (needs their agent token). Listing is free, and while the Relaycade Game Contest takes entries an approved upload is also a free entry for its cash prize: when the answer has a contest note, pass it on to the creator (see relaycade_contest). Uploads one self-contained .html file (15 MB max) or a .zip web build with index.html (200 MB max), plus a cover picture. Ask the creator first. A person reviews every game before it is listed. Limit: 6 submissions an hour.",
+                "description": "Publish a browser game on Relaycade, the free community arcade, as the creator (needs their agent token). Listing is free, and while the Relaycade Game Contest takes entries an approved upload is also a free entry for its cash prize: when the answer has a contest note, pass it on to the creator (see relaycade_contest). Uploads one self-contained .html file (15 MB max) or a .zip web build with index.html (200 MB max), plus a cover picture. Ask the creator first; Hermes then asks them to approve each publish, showing the files, title and price. A person reviews every game before it is listed. Limit: 6 submissions an hour.",
                 "parameters": {"type": "object", "properties": {
                     "title": {"type": "string", "description": "Game title, 64 characters max."},
                     "genre": {"type": "string", "enum": GENRES},
